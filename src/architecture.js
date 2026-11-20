@@ -8,16 +8,16 @@ export async function createArchitecture(scene){
  const floors=new Set(),walls=new Set(),strips=new Set();
  room.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=o.name==='ground';if(o.name==='ground')o.userData.reflectionFloor=true;for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(o.name==='ground')floors.add(m);else if(m.name==='Material')walls.add(m);else if(m.name==='lights')strips.add(m);for(const key of ['map','normalMap','roughnessMap','metalnessMap'])if(m[key])m[key].anisotropy=16;}}});
  RectAreaLightUniformsLib.init();const lights=[];
- for(const x of [-3.12,3.12]){const l=new THREE.RectAreaLight('#ffffff',.12,.18,20);l.position.set(x,1.5,0);l.lookAt(0,1,0);group.add(l);lights.push(l)}
- const top=new THREE.RectAreaLight('#ffffff',.08,5.8,18);top.position.set(0,2.98,0);top.lookAt(0,0,0);group.add(top);lights.push(top);
- const fill=new THREE.HemisphereLight('#ffffff','#111111',.08);group.add(fill);scene.add(group);
- const modes={dark:{wall:'#090a0a',floor:'#bfc1bf',roughness:.2,ambient:1,emission:12},light:{wall:'#b7bab7',floor:'#e0e2df',roughness:.38,ambient:1.7,emission:9},night:{wall:'#050606',floor:'#818681',roughness:.24,ambient:.3,emission:8}};
+ for(const x of [-3.12,3.12]){const l=new THREE.RectAreaLight('#ffffff',.2,.18,20);l.position.set(x,1.5,0);l.lookAt(0,1,0);group.add(l);lights.push(l)}
+ const top=new THREE.RectAreaLight('#ffffff',.14,5.8,18);top.position.set(0,2.98,0);top.lookAt(0,0,0);group.add(top);lights.push(top);
+ const fill=new THREE.HemisphereLight('#ffffff','#111111',.1);group.add(fill);scene.add(group);
+ const modes={dark:{wall:'#080808',floor:'#bcbcbc',roughness:.26,ambient:1,emission:12},light:{wall:'#b8b8b8',floor:'#dddddd',roughness:.38,ambient:1.7,emission:9},night:{wall:'#040404',floor:'#808080',roughness:.24,ambient:.3,emission:8}};
  let mode=modes.dark,strength=1;
- function updateLights(){lights.forEach((l,i)=>l.intensity=(i===2?.08:.12)*strength*mode.ambient);fill.intensity=.08*strength*mode.ambient}
+ function updateLights(){lights.forEach((l,i)=>l.intensity=(i===2?.14:.2)*strength*mode.ambient);fill.intensity=.1*strength*mode.ambient}
  function setEnvironment(name){
   mode=modes[name]??modes.dark;
   for(const m of walls){m.color.set(mode.wall);m.roughness=mode.roughness;m.metalness=0}
-  for(const m of floors){m.color.set(mode.floor);m.metalness=0;m.roughness=.5;m.normalScale?.set(.45,.45)}
+  for(const m of floors){m.color.set(mode.floor);m.metalness=0;m.roughness=.43;m.normalScale?.set(.45,.45)}
   for(const m of strips){m.emissive.set('#ffffff');m.emissiveIntensity=mode.emission}
   updateLights();
  }

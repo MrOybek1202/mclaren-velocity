@@ -8,7 +8,7 @@ const start=source.indexOf('  let index=0,locked=false,'),end=source.indexOf('  
 assert.ok(start>=0&&end>start);
 function pager(){
  let now=0,scrollY=0;const animations=[],chapters=[];
- const context={performance:{now:()=>now},ownership:{current:false},innerHeight:900,reduced:false,
+ const context={audio:{current:null},performance:{now:()=>now},ownership:{current:false},innerHeight:900,reduced:false,
   progress:{current:0},engine:{current:{cinematic(){}}},contents:[],setChapter:i=>chapters.push(i),
   window:{scrollTo:(_x,y)=>scrollY=y},document:{querySelector:()=>null},
   gsap:{to:(driver,options)=>{animations.push({driver,options});return{kill(){}}}}};

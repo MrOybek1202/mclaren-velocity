@@ -26,6 +26,7 @@ Optional: `npm run preview:standalone` generates the large, self-contained `mono
 
 ## Controls
 
+- SOUND ON/OFF at the top right controls the original film soundtrack and subtle camera/configuration cues. Sound starts off and is enabled by a click; one lazy audio context generates the cues without additional downloads. Hidden tabs pause the film and suspend the audio context.
 - A wheel/trackpad gesture advances one 100vh chapter over 2.6 seconds. One new gesture can be queued during a transition. Reversing direction works without waiting for the previous gesture's inertia to end.
 - Arrow keys, Page Up/Down, Home/End and touch gestures navigate chapters.
 - CHANGE CONFIGURATION appears once, on Hero. Wheel colors focus the wheel; Accent and Body color restore the configuration overview. Manual orbit and zoom remain available.

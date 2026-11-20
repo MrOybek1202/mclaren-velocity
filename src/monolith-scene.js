@@ -75,10 +75,10 @@ const PAGE_VIEWS=['showcase','profile','front','material','cockpit','signature']
 // At a low angle a close orthographic eye clips the foreground floor at near=0.1.
 for(const pose of Object.values(VIEWS)){const eye=new THREE.Vector3().fromArray(pose.p),target=new THREE.Vector3().fromArray(pose.t);eye.sub(target).normalize().multiplyScalar(160).add(target);pose.p=eye.toArray()}
 const CONFIGURATION_VIEW={p:[2.6,1.5,8],t:[0,.6,0],w:7,zoom:1,distance:9.5};
-const ENVIRONMENT_LIGHT={dark:{environment:.45,key:1},light:{environment:.68,key:1.2},night:{environment:.2,key:.55}};
+const ENVIRONMENT_LIGHT={dark:{environment:.34,key:1},light:{environment:.54,key:1.2},night:{environment:.16,key:.55}};
 const initialLight=()=>({brightness:.75,direction:0,exposure:-.45,color:'#ffffff'});
 
-export async function createVehicleScene({container,modelUrl,onProgress=()=>{},reducedMotion=false}) {
+export async function createVehicleScene({container,modelUrl,onProgress=()=>{},reducedMotion=false,onCameraMove=()=>{}}) {
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.setClearColor(0,0);renderer.toneMapping=THREE.AgXToneMapping;
   renderer.transmissionResolutionScale=.6;
@@ -112,8 +112,8 @@ export async function createVehicleScene({container,modelUrl,onProgress=()=>{},r
   environment=pmrem.fromEquirectangular(studioHDR);studioHDR.dispose();scene.environment=environment.texture;onProgress(.8);
   function rebuildEnvironment(){invalidate()}
   const sweep=new THREE.RectAreaLight('#ffffff',0,.12,7);sweep.position.set(-4,2,0);sweep.lookAt(0,.5,0);scene.add(sweep);
-  const key=new THREE.DirectionalLight(0xffffff,.32);key.castShadow=true;key.shadow.mapSize.set(mobile?512:1024,mobile?512:1024);key.shadow.radius=4;key.shadow.blurSamples=8;Object.assign(key.shadow.camera,{left:-4.2,right:4.2,top:4.2,bottom:-4.2,near:.1,far:30});key.shadow.normalBias=.003;key.shadow.bias=-.00005;key.target.position.set(0,.4,0);scene.add(key,key.target);
-  function lighting(){const angle=THREE.MathUtils.degToRad(config.direction-60*(1-reveal));scene.environmentRotation.y=Math.PI/2+THREE.MathUtils.degToRad(config.direction);scene.environmentIntensity=ENVIRONMENT_LIGHT[environmentName].environment*config.brightness*reveal;renderer.toneMappingExposure=2**config.exposure;key.position.set(-3.8,9,-.8).applyAxisAngle(new THREE.Vector3(0,1,0),angle);key.intensity=.32*ENVIRONMENT_LIGHT[environmentName].key*config.brightness*reveal;key.color.set(config.color);studio.lighting({...config,brightness:config.brightness*(chapter===4?.72:1)},reveal);sweep.intensity=reveal>0&&reveal<1?30*Math.sin(Math.PI*reveal):0;sweep.position.x=THREE.MathUtils.lerp(-4,4,reveal);sweep.lookAt(0,.5,0)}
+  const key=new THREE.DirectionalLight(0xffffff,.45);key.castShadow=true;key.shadow.mapSize.set(mobile?512:1024,mobile?512:1024);key.shadow.radius=4;key.shadow.blurSamples=8;Object.assign(key.shadow.camera,{left:-4.2,right:4.2,top:4.2,bottom:-4.2,near:.1,far:30});key.shadow.normalBias=.003;key.shadow.bias=-.00005;key.target.position.set(0,.4,0);scene.add(key,key.target);
+  function lighting(){const angle=THREE.MathUtils.degToRad(config.direction-60*(1-reveal));scene.environmentRotation.y=Math.PI/2+THREE.MathUtils.degToRad(config.direction);scene.environmentIntensity=ENVIRONMENT_LIGHT[environmentName].environment*config.brightness*reveal;renderer.toneMappingExposure=2**config.exposure;key.position.set(-3.8,6,3.2).applyAxisAngle(new THREE.Vector3(0,1,0),angle);key.intensity=.45*ENVIRONMENT_LIGHT[environmentName].key*config.brightness*reveal;key.color.set(config.color);studio.lighting({...config,brightness:config.brightness*(chapter===4?.72:1)},reveal);sweep.intensity=reveal>0&&reveal<1?30*Math.sin(Math.PI*reveal):0;sweep.position.x=THREE.MathUtils.lerp(-4,4,reveal);sweep.lookAt(0,.5,0)}
   function projection(){const w=container.clientWidth,h=Math.max(1,container.clientHeight);camera.aspect=w/h;camera.setViewOffset(w,h,framing.shift*w,framing.lift*h,w,h);camera.updateProjectionMatrix()}
   function resize(){renderer.setSize(container.clientWidth,container.clientHeight);if(sceneReady&&!interactive)cinematic(cinematicProgress);else projection();invalidate()}
   const observer=new ResizeObserver(resize);observer.observe(container);resize();
@@ -177,7 +177,7 @@ export async function createVehicleScene({container,modelUrl,onProgress=()=>{},r
   // Keep the original weave/UVs; separate its subtle relief from the clear coat.
   for(const m of mats){
     if(['carbon_1','body_1'].includes(m.name)){
-      m.color.setRGB(.28,.28,.28);m.roughness=.27;m.clearcoat=.4;m.clearcoatRoughness=.075;m.envMapIntensity=1;
+      m.color.setRGB(.28,.28,.28);m.roughness=.27;m.clearcoat=.35;m.clearcoatRoughness=.1;m.envMapIntensity=.85;m.specularIntensity=.65;
       m.onBeforeCompile=bodyShader;m.customProgramCacheKey=()=> 'velocity-body-pigment-v1';
       m.normalScale?.set(.08,.08);m.needsUpdate=true;
     }
@@ -247,7 +247,7 @@ export async function createVehicleScene({container,modelUrl,onProgress=()=>{},r
   function applyPose(v){transition=false;journey=null;camera.zoom=1;camera.position.fromArray(v.p);controls.target.fromArray(v.t);framing.shift=container.clientWidth<701?0:v.shift;framing.lift=container.clientWidth<701?(v.lift||0)-.08:v.lift||0;camera.fov=container.clientWidth<701?Math.max(70,v.fov||32):(v.fov||32);projection();controls.update();active=true;invalidate()}
   function cinematic(progress){cinematicProgress=THREE.MathUtils.clamp(progress,0,1);if(interactive)return;const n=cinematicProgress*(paths.length-1),i=Math.min(paths.length-2,Math.floor(n)),v=n-i,e=v,a=paths[i],b=paths[i+1],mobile=container.clientWidth<701,ap=mobile&&a.fov===72?[2.7,1.25,6.5]:a.p,bp=mobile&&b.fov===72?[2.7,1.25,6.5]:b.p;applyPose({p:ap.map((x,k)=>THREE.MathUtils.lerp(x,bp[k],e)),t:a.t.map((x,k)=>THREE.MathUtils.lerp(x,b.t[k],e)),fov:THREE.MathUtils.lerp(a.fov,b.fov,e),shift:THREE.MathUtils.lerp(a.shift,b.shift,e),lift:THREE.MathUtils.lerp(a.lift,b.lift,e)});stats.progress=cinematicProgress;renderer.domElement.dataset.progress=cinematicProgress.toFixed(4)}
   function setInteractive(on){focusedPreset=null;interactive=on;controls.enabled=on;controls.minPolarAngle=on?.15:0;controls.maxPolarAngle=on?Math.PI/2-.025:Math.PI;controls.enableZoom=on;controls.enableDamping=on;container.classList.toggle('interactive',on);renderer.domElement.tabIndex=on?0:-1;if(on){pose=structuredClone(CONFIGURATION_VIEW);framing.shift=container.clientWidth<701?0:.17;framing.lift=container.clientWidth<701?-.16:0;viewConfiguration()}else{const fromP=camera.position.clone(),fromT=controls.target.clone();cinematic(cinematicProgress);pose={p:camera.position.toArray(),t:controls.target.toArray(),distance:camera.position.distanceTo(controls.target),w:7,zoom:1};camera.position.copy(fromP);controls.target.copy(fromT);viewConfiguration()}invalidate()}
-  function viewConfiguration(){journey=null;transition=true;projection();invalidate()}
+  function viewConfiguration(){journey=null;transition=true;projection();onCameraMove();invalidate()}
   function cameraPreset(name){const presets={overview:CONFIGURATION_VIEW,front:{p:[0,1.3,8],t:[0,.6,0],distance:9},side:{p:[-2.75,1.4,0],t:[0,.55,0],distance:9},rear:{p:[2.65,1.6,-7],t:[0,.65,0],distance:8.6},cockpit:{p:[0,1.1,.35],t:[0,.78,1.02],distance:.75},wheel:{p:wheelTarget.clone().add(new THREE.Vector3(1.25,.4,1.3)).toArray(),t:wheelTarget.toArray(),distance:1.85}};if(!presets[name]||focusedPreset===name)return;focusedPreset=name;container.dataset.cameraPreset=name;pose={...presets[name],w:7,zoom:1};viewConfiguration()}
   function setEnvironment(name){if(!ENVIRONMENT_LIGHT[name])return;environmentName=name;studio.setEnvironment(name);architecture.setEnvironment(name);architecture.setVisible(true);architecture.setStrength(1);container.dataset.environment=name;container.dataset.studioMaterials=JSON.stringify(architecture.getSettings());lighting();renderer.shadowMap.needsUpdate=true;invalidate()}
   function setPaint(hex){for(const m of mats)if(['body_2','sm_152_T'].includes(m.name)){if(hex==='original')m.color.copy(originalColors.get(m.name));else m.color.set(hex)}invalidate()}
